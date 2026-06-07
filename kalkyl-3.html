@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SC Kalkyl">
+<meta name="theme-color" content="#f07800">
+<title>SC Kalkyl</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --orange:#f07800;--od:#c45e00;--ol:#ffb566;
+  --obg:#fff7ee;--obg2:#ffe9cc;
+  --w:#fff;--g50:#f8f8f8;--g100:#f0f0f0;--g200:#e0e0e0;
+  --g400:#aaa;--g600:#666;--g900:#111;
+  --green:#16a34a;--gbg:#f0fdf4;--gbr:#bbf7d0;
+  --red:#dc2626;--rbg:#fef2f2;--rbr:#fecaca;
+  --yel:#ca8a04;--ybg:#fefce8;--ybr:#fef08a;
+  --blue:#2563eb;--bbg:#eff6ff;--bbr:#bfdbfe;
+  --r:16px;--nav:68px;
+}
+
+html,body{height:100%;overflow:hidden}
+body{font-family:'Inter',sans-serif;background:var(--g50);color:var(--g900);display:flex;flex-direction:column;overscroll-behavior:none}
+
+/* ── STATUS BAR SPACER ── */
+.status-bar{height:env(safe-area-inset-top,24px);background:var(--orange);flex-shrink:0}
+
+/* ── TOP APP BAR ── */
+.app-bar{
+  background:var(--orange);
+  padding:0 18px;
+  height:58px;
+  display:flex;align-items:center;gap:12px;
+  flex-shrink:0;
+  box-shadow:0 2px 8px rgba(240,120,0,.3);
+}
+.ab-logo{width:34px;height:34px;background:rgba(255,255,255,.2);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ab-logo svg{width:20px;height:20px}
+.ab-name{font-size:1.05rem;font-weight:800;color:#fff;letter-spacing:-.3px}
+.ab-name span{opacity:.8;font-weight:600}
+.ab-sub{font-size:.6rem;color:rgba(255,255,255,.7);margin-top:1px}
+.ab-badge{margin-left:auto;background:rgba(255,255,255,.2);color:#fff;font-size:.58rem;font-weight:700;padding:3px 9px;border-radius:20px;letter-spacing:.06em;text-transform:uppercase;flex-shrink:0}
+
+/* ── SCROLLABLE CONTENT ── */
+.screen{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:calc(var(--nav) + env(safe-area-inset-bottom,16px))}
+.screen-inner{padding:0 14px 20px}
+
+/* ── SECTION LABEL ── */
+.slbl{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.14em;color:var(--orange);margin:20px 0 8px;display:flex;align-items:center;gap:8px}
+.slbl::after{content:'';flex:1;height:1px;background:var(--g200)}
+
+/* ── CARD ── */
+.card{background:var(--w);border-radius:var(--r);padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.07);margin-bottom:1px}
+
+/* ── SEARCH ── */
+.search-box{background:var(--w);border-radius:var(--r);overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.07)}
+.search-row{display:flex;align-items:center;gap:8px;padding:14px 14px 10px}
+.s-icon{font-size:1.2rem;flex-shrink:0}
+.s-input{flex:1;border:none;outline:none;font-family:'Inter',sans-serif;font-size:1rem;font-weight:500;color:var(--g900);background:transparent;min-width:0}
+.s-input::placeholder{color:var(--g400);font-weight:400}
+.s-btn{background:linear-gradient(135deg,var(--orange),var(--od));color:#fff;border:none;border-radius:10px;padding:11px 18px;font-family:'Inter',sans-serif;font-size:.82rem;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0;box-shadow:0 2px 8px rgba(240,120,0,.35);min-height:44px}
+.chips-row{padding:0 14px 12px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none}
+.chips-row::-webkit-scrollbar{display:none}
+.chip{background:var(--g100);border:1.5px solid var(--g200);border-radius:20px;padding:7px 14px;font-size:.75rem;color:var(--g600);cursor:pointer;font-family:'Inter',sans-serif;white-space:nowrap;flex-shrink:0;font-weight:500;min-height:36px;display:flex;align-items:center}
+.chip:active{background:var(--obg);border-color:var(--ol);color:var(--od)}
+
+/* ── FORM FIELDS ── */
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fgrid.three{grid-template-columns:1fr 1fr 1fr}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:.65rem;font-weight:600;color:var(--g600);text-transform:uppercase;letter-spacing:.06em}
+.field input,.field select{
+  background:var(--g50);border:1.5px solid var(--g200);border-radius:10px;
+  color:var(--g900);font-family:'Inter',sans-serif;font-size:1rem;
+  padding:12px 12px;outline:none;-webkit-appearance:none;min-height:48px;
+  transition:border-color .15s
+}
+.field input:focus,.field select:focus{border-color:var(--orange);background:var(--w)}
+.field input::placeholder{color:var(--g400)}
+.suf{position:relative}
+.suf input{padding-right:36px}
+.suf::after{content:attr(data-unit);position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:.72rem;color:var(--g400);pointer-events:none}
+
+/* ── IMAGE UPLOAD ── */
+.upload-label{position:relative;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:var(--obg);border:2px dashed var(--ol);border-radius:var(--r);
+  padding:24px 16px;cursor:pointer;text-align:center;
+  transition:background .15s;
+  min-height:110px;
+}
+.upload-label:active{background:var(--obg2)}
+.ul-icon{font-size:2rem;margin-bottom:6px}
+.ul-title{font-size:.95rem;font-weight:700;color:var(--od)}
+.ul-sub{font-size:.72rem;color:var(--g400);margin-top:3px}
+#imgInput{position:fixed;top:-999px;left:-999px;width:1px;height:1px;opacity:0}
+.img-strip{display:flex;gap:8px;overflow-x:auto;margin-top:12px;padding-bottom:4px;scrollbar-width:none}
+.img-strip::-webkit-scrollbar{display:none}
+.img-thumb{position:relative;width:72px;height:72px;border-radius:10px;overflow:hidden;border:2px solid var(--g200);flex-shrink:0}
+.img-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.rm-btn{position:absolute;top:3px;right:3px;background:rgba(0,0,0,.65);color:#fff;border:none;border-radius:50%;width:22px;height:22px;font-size:.65rem;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.img-cnt{font-size:.68rem;color:var(--g400);text-align:center;margin-top:6px}
+
+/* ── LOADING ── */
+.load-screen{display:none;flex-direction:column;align-items:center;justify-content:center;padding:48px 24px;text-align:center;background:var(--w);border-radius:var(--r);margin-top:16px;box-shadow:0 1px 4px rgba(0,0,0,.07)}
+.spinner{width:48px;height:48px;border:3.5px solid var(--g200);border-top-color:var(--orange);border-radius:50%;animation:spin .7s linear infinite;margin-bottom:14px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.l-title{font-size:.95rem;font-weight:700;color:var(--g900)}
+.l-sub{font-size:.75rem;color:var(--g400);margin-top:4px}
+.dots{display:flex;gap:6px;margin-top:14px;justify-content:center}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--g200);transition:background .3s}
+.dot.on{background:var(--orange)}
+
+/* ── ERROR ── */
+.err-box{display:none;background:var(--rbg);border:1px solid var(--rbr);border-radius:var(--r);padding:16px;margin-top:12px;text-align:center}
+.err-box p{font-size:.82rem;color:var(--red);line-height:1.5}
+
+/* ── RESULT ── */
+.result-wrap{display:none;margin-top:16px;animation:up .3s ease}
+@keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+/* Price hero */
+.price-hero{background:linear-gradient(135deg,var(--orange),var(--od));border-radius:var(--r);padding:20px 18px;color:#fff;margin-bottom:10px}
+.ph-label{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;opacity:.8}
+.ph-job{font-size:1.1rem;font-weight:800;margin-top:2px}
+.ph-price{font-size:2.4rem;font-weight:900;letter-spacing:-1px;margin-top:6px;line-height:1}
+.ph-sub{font-size:.68rem;opacity:.7;margin-top:3px}
+.ph-row{display:flex;justify-content:space-between;align-items:flex-end;margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.2)}
+.ph-stat{text-align:center}
+.ph-stat-val{font-size:1.15rem;font-weight:800}
+.ph-stat-lbl{font-size:.6rem;opacity:.75;margin-top:2px}
+
+/* Section cards */
+.sec-card{background:var(--w);border-radius:var(--r);padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.07);margin-bottom:10px}
+.sec-title{font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--g400);margin-bottom:11px}
+
+.brow{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--g100);font-size:.85rem}
+.brow:last-child{border-bottom:none}
+.bl{color:var(--g600)}
+.bv{font-weight:600;color:var(--g900)}
+.brow.profit .bl,.brow.profit .bv{color:var(--od);font-weight:700}
+.brow.tot{padding-top:12px;margin-top:3px;border-top:2px solid var(--g200);border-bottom:none}
+.brow.tot .bl{font-weight:700;font-size:.88rem;color:var(--g900)}
+.brow.tot .bv{font-size:1rem;font-weight:800}
+
+/* ROT */
+.rot-card{background:var(--obg);border:1px solid var(--obg2);border-radius:var(--r);padding:14px;margin-bottom:10px;display:none}
+.rot-title{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--od);margin-bottom:8px}
+.rot-row{display:flex;justify-content:space-between;font-size:.82rem;padding:3px 0}
+.rot-row span:first-child{color:var(--g600)}
+.rot-note{font-size:.62rem;color:var(--g400);margin-top:6px}
+
+/* ÄTA */
+.eta-card{background:var(--w);border-radius:var(--r);padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.07);margin-bottom:10px}
+.eta-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.eta-lbl{font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--blue)}
+.eta-hint{font-size:.62rem;color:var(--g400);margin-top:1px}
+.eta-add-btn{background:var(--bbg);color:var(--blue);border:1px solid var(--bbr);border-radius:10px;padding:9px 14px;font-size:.75rem;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;min-height:40px}
+.eta-row-item{background:var(--bbg);border:1px solid var(--bbr);border-radius:10px;padding:11px 12px;display:flex;gap:8px;align-items:flex-end;margin-bottom:8px}
+.eta-row-item .field{flex:1}
+.eta-row-item .field label{color:var(--blue)}
+.eta-row-item .field input{border-color:var(--bbr);font-size:.9rem;min-height:44px}
+.eta-del-btn{background:none;border:1px solid var(--bbr);color:var(--blue);border-radius:8px;padding:0 12px;cursor:pointer;font-size:.8rem;height:44px;flex-shrink:0;font-family:'Inter',sans-serif}
+.eta-sum-box{background:var(--bbg);border:2px solid var(--blue);border-radius:10px;padding:13px;margin-top:8px;display:none}
+.es-row{display:flex;justify-content:space-between;font-size:.82rem;padding:3px 0}
+.es-row span:first-child{color:var(--g600)}
+.es-tot{font-weight:800;font-size:.9rem;color:var(--blue);border-top:1px solid var(--bbr);padding-top:8px;margin-top:4px}
+
+/* Analysis */
+.verdict-pill{display:inline-flex;align-items:center;gap:5px;padding:7px 14px;border-radius:20px;font-size:.78rem;font-weight:700;margin-bottom:12px}
+.vp-good{background:var(--gbg);color:var(--green);border:1px solid var(--gbr)}
+.vp-ok{background:var(--ybg);color:var(--yel);border:1px solid var(--ybr)}
+.vp-bad{background:var(--rbg);color:var(--red);border:1px solid var(--rbr)}
+
+.a-block{background:var(--g50);border-radius:12px;padding:14px;margin-bottom:8px}
+.a-head{font-size:.72rem;font-weight:700;color:var(--g900);margin-bottom:5px}
+.a-body{font-size:.82rem;line-height:1.7;color:var(--g600)}
+.a-body strong{color:var(--g900)}
+.r-block{background:var(--rbg);border-radius:12px;padding:14px;margin-bottom:8px}
+.r-head{font-size:.72rem;font-weight:700;color:var(--red);margin-bottom:8px}
+.risk-item{display:flex;gap:7px;margin-bottom:6px;font-size:.8rem;line-height:1.55}
+.risk-item:last-child{margin-bottom:0}
+.rdot{width:5px;height:5px;background:var(--red);border-radius:50%;flex-shrink:0;margin-top:6px}
+.rt2{color:var(--g600)}
+.rt2 strong{color:var(--red)}
+.m-block{background:var(--gbg);border-radius:12px;padding:14px;margin-bottom:8px}
+.m-head{font-size:.72rem;font-weight:700;color:var(--green);margin-bottom:5px}
+.m-body{font-size:.82rem;line-height:1.7;color:var(--g600)}
+
+.img-badge{background:var(--bbg);border:1px solid var(--bbr);border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:.75rem;color:var(--blue);font-weight:600;display:none;align-items:center;gap:5px}
+
+.verdict-box{background:linear-gradient(135deg,var(--orange),var(--od));border-radius:var(--r);padding:18px;display:flex;align-items:center;gap:12px}
+.vb-icon{font-size:1.8rem;flex-shrink:0}
+.vb-title{font-size:.65rem;font-weight:700;color:rgba(255,255,255,.8);text-transform:uppercase;letter-spacing:.06em}
+.vb-body{font-size:.85rem;color:#fff;line-height:1.55;margin-top:2px;font-weight:500}
+
+/* ── BOTTOM NAV ── */
+.bottom-nav{
+  position:fixed;bottom:0;left:0;right:0;
+  height:calc(var(--nav) + env(safe-area-inset-bottom,0px));
+  background:var(--w);
+  border-top:1px solid var(--g200);
+  display:flex;align-items:flex-start;
+  padding-top:8px;
+  z-index:300;
+  box-shadow:0 -2px 12px rgba(0,0,0,.06);
+}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:4px 0;background:none;border:none;font-family:'Inter',sans-serif}
+.nav-icon{font-size:1.35rem;line-height:1}
+.nav-lbl{font-size:.62rem;font-weight:600;color:var(--g400)}
+.nav-btn.active .nav-lbl{color:var(--orange)}
+.nav-btn.active .nav-icon{filter:none}
+.nav-dot{width:4px;height:4px;background:var(--orange);border-radius:50%;margin:0 auto;visibility:hidden}
+.nav-btn.active .nav-dot{visibility:visible}
+
+/* Tabs */
+.tab{display:none}
+.tab.active{display:block}
+</style>
+</head>
+<body>
+
+<!-- Status bar color fill -->
+<div class="status-bar"></div>
+
+<!-- App bar -->
+<div class="app-bar">
+  <div class="ab-logo">
+    <svg viewBox="0 0 26 26" fill="none">
+      <polygon points="13,2 24,11 2,11" fill="white"/>
+      <rect x="3" y="10.5" width="20" height="13" rx="1" fill="white" opacity=".85"/>
+      <rect x="9.5" y="16" width="7" height="7.5" rx=".5" fill="#f07800"/>
+    </svg>
+  </div>
+  <div>
+    <div class="ab-name">SC <span>Alltjänst</span></div>
+    <div class="ab-sub">Offertkalkyl Pro</div>
+  </div>
+  <div class="ab-badge">v2.0</div>
+</div>
+
+<!-- Scrollable content -->
+<div class="screen" id="mainScreen">
+  <div class="screen-inner">
+
+    <!-- ── TAB: KALKYL ── -->
+    <div class="tab active" id="tab-kalkyl">
+
+      <div class="slbl">Vad ska utföras?</div>
+      <div class="search-box">
+        <div class="search-row">
+          <span class="s-icon">🔍</span>
+          <input class="s-input" type="text" id="jobSearch"
+            placeholder="Ex: takläggning, badrum..."
+            autocomplete="off" autocorrect="off"
+            onkeydown="if(event.key==='Enter'){this.blur();analyzeJob()}">
+          <button class="s-btn" onclick="analyzeJob()">Analysera →</button>
+        </div>
+        <div class="chips-row">
+          <span class="chip" onclick="setJob('takläggning')">🏠 Takläggning</span>
+          <span class="chip" onclick="setJob('badrumsrenovering')">🚿 Badrum</span>
+          <span class="chip" onclick="setJob('fasadmålning')">🎨 Fasad</span>
+          <span class="chip" onclick="setJob('golvläggning')">📐 Golv</span>
+          <span class="chip" onclick="setJob('kakel & klinker')">🧱 Kakel</span>
+          <span class="chip" onclick="setJob('takrenovering papp')">☔ Papptak</span>
+          <span class="chip" onclick="setJob('fönsterbyte')">🪟 Fönster</span>
+          <span class="chip" onclick="setJob('puts fasad')">🏗 Puts</span>
+        </div>
+      </div>
+
+      <div class="slbl">Detaljer</div>
+      <div class="card">
+        <div class="fgrid three">
+          <div class="field">
+            <label>Yta</label>
+            <div class="suf" data-unit="m²"><input type="number" id="yta" placeholder="0" min="0" inputmode="numeric"></div>
+          </div>
+          <div class="field">
+            <label>Område</label>
+            <input type="text" id="omrade" value="Stockholms län">
+          </div>
+          <div class="field">
+            <label>ROT</label>
+            <select id="rot">
+              <option value="ja">✅ Ja</option>
+              <option value="nej">❌ Nej</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="slbl">Bilder (valfritt, max 5)</div>
+      <div class="card">
+        <label class="upload-label">
+          <input type="file" id="imgInput" accept="image/*" multiple
+            onchange="handleImgChange(this)"
+            style="position:absolute;width:0;height:0;opacity:0;overflow:hidden">
+          <span class="ul-icon">📸</span>
+          <span class="ul-title">Tryck här för bilder</span>
+          <span class="ul-sub">Kamerarulle · Max 5 bilder</span>
+        </label>
+        <div class="img-strip" id="imgStrip"></div>
+        <div class="img-cnt" id="imgCnt"></div>
+      </div>
+
+      <!-- Analyze button -->
+      <button onclick="analyzeJob()" style="width:100%;background:linear-gradient(135deg,var(--orange),var(--od));color:#fff;border:none;border-radius:var(--r);padding:17px;font-family:'Inter',sans-serif;font-size:1rem;font-weight:800;cursor:pointer;box-shadow:0 4px 16px rgba(240,120,0,.35);margin-top:4px;min-height:56px;letter-spacing:-.2px">
+        🔍 Analysera jobb
+      </button>
+
+      <!-- Loading -->
+      <div class="load-screen" id="loadCard">
+        <div class="spinner"></div>
+        <div class="l-title" id="lTxt">Söker marknadspriser...</div>
+        <div class="l-sub" id="lSub">Hämtar branschdata</div>
+        <div class="dots">
+          <div class="dot" id="d1"></div><div class="dot" id="d2"></div>
+          <div class="dot" id="d3"></div><div class="dot" id="d4"></div>
+        </div>
+      </div>
+
+      <!-- Error -->
+      <div class="err-box" id="errBox"><p id="errTxt">Något gick fel.</p></div>
+
+      <!-- Result -->
+      <div class="result-wrap" id="resultWrap">
+
+        <div class="img-badge" id="imgBadge">📷 <span id="imgBadgeTxt"></span></div>
+
+        <!-- Price hero -->
+        <div class="price-hero">
+          <div class="ph-label">Rekommenderat pris för</div>
+          <div class="ph-job" id="r-job">–</div>
+          <div class="ph-price" id="r-price">–</div>
+          <div class="ph-sub" id="r-sub">inkl. moms</div>
+          <div class="ph-row">
+            <div class="ph-stat"><div class="ph-stat-val" id="r-vinst">–</div><div class="ph-stat-lbl">Din vinst (kr)</div></div>
+            <div class="ph-stat"><div class="ph-stat-val" id="r-marg">–</div><div class="ph-stat-lbl">Vinstmarginal</div></div>
+            <div class="ph-stat"><div class="ph-stat-val" id="r-mkt">–</div><div class="ph-stat-lbl">Marknad ex moms</div></div>
+          </div>
+        </div>
+
+        <!-- Breakdown -->
+        <div class="sec-card">
+          <div class="sec-title">Kalkyluppdelning</div>
+          <div class="brow"><span class="bl">UE-kostnad</span><span class="bv" id="r-ue">–</span></div>
+          <div class="brow"><span class="bl">Material</span><span class="bv" id="r-mat">–</span></div>
+          <div class="brow profit"><span class="bl">Din vinst – 30% på UE</span><span class="bv" id="r-v2">–</span></div>
+          <div class="brow"><span class="bl">Ex. moms</span><span class="bv" id="r-ex">–</span></div>
+          <div class="brow"><span class="bl">Moms 25%</span><span class="bv" id="r-mo">–</span></div>
+          <div class="brow tot"><span class="bl">Totalt inkl. moms</span><span class="bv" id="r-tot">–</span></div>
+        </div>
+
+        <!-- ROT -->
+        <div class="rot-card" id="rotCard">
+          <div class="rot-title">🏷 ROT-avdrag</div>
+          <div class="rot-row"><span>Kunden får tillbaka (30% av arbete)</span><span id="r-rot" style="font-weight:600;color:var(--od)">–</span></div>
+          <div class="rot-row" style="font-weight:700;margin-top:4px"><span>Kunden betalar netto</span><span id="r-erot" style="color:var(--od)">–</span></div>
+          <div class="rot-note">* Max 75 000 kr/person/år. Gäller ej material.</div>
+        </div>
+
+        <!-- ÄTA -->
+        <div class="eta-card">
+          <div class="eta-hdr">
+            <div>
+              <div class="eta-lbl">ÄTA-arbeten</div>
+              <div class="eta-hint">UE-pris + 30% = ditt pris till kund</div>
+            </div>
+            <button class="eta-add-btn" onclick="addEta()">+ ÄTA</button>
+          </div>
+          <div id="etaList"></div>
+          <div class="eta-sum-box" id="etaSum">
+            <div class="es-row"><span>UE ÄTA totalt</span><span id="eta-ue">–</span></div>
+            <div class="es-row"><span>Ditt påslag 30%</span><span id="eta-ps">–</span></div>
+            <div class="es-row"><span>Ex. moms</span><span id="eta-ex">–</span></div>
+            <div class="es-row"><span>Moms 25%</span><span id="eta-mo">–</span></div>
+            <div class="es-row es-tot"><span>Presentera för kund</span><span id="eta-tot">–</span></div>
+          </div>
+        </div>
+
+        <!-- Analysis -->
+        <div class="sec-card">
+          <div class="sec-title">Analys & bedömning</div>
+          <div id="r-pill"></div>
+          <div class="m-block"><div class="m-head">📈 Marknadsjämförelse</div><div class="m-body" id="r-mkt-txt">–</div></div>
+          <div class="a-block"><div class="a-head">💰 Lönsamhetsbedömning</div><div class="a-body" id="r-profit-txt">–</div></div>
+          <div class="a-block" id="r-img-block" style="display:none"><div class="a-head">📷 Bildanalys</div><div class="a-body" id="r-img-txt">–</div></div>
+          <div class="r-block"><div class="r-head">⚠️ Risker</div><div id="r-risks">–</div></div>
+          <div class="verdict-box">
+            <div class="vb-icon" id="r-icon">✅</div>
+            <div><div class="vb-title">Slutsats</div><div class="vb-body" id="r-body">–</div></div>
+          </div>
+        </div>
+
+      </div><!-- /result-wrap -->
+    </div><!-- /tab-kalkyl -->
+
+    <!-- ── TAB: ÄTA (standalone) ── -->
+    <div class="tab" id="tab-eta">
+      <div class="slbl">ÄTA-kalkylator</div>
+      <div class="card" style="margin-bottom:12px">
+        <p style="font-size:.82rem;color:var(--g600);line-height:1.6">Fyll i vad UE tar för tilläggsarbetet. Vi räknar automatiskt ditt <strong style="color:var(--od)">30% påslag</strong> och visar vad du presenterar för kund.</p>
+      </div>
+      <div class="eta-card">
+        <div class="eta-hdr">
+          <div><div class="eta-lbl">Lägg till ÄTA-poster</div></div>
+          <button class="eta-add-btn" onclick="addEtaStandalone()">+ Lägg till</button>
+        </div>
+        <div id="etaListS"></div>
+        <div class="eta-sum-box" id="etaSumS">
+          <div class="es-row"><span>UE ÄTA totalt</span><span id="etas-ue">–</span></div>
+          <div class="es-row"><span>Ditt påslag 30%</span><span id="etas-ps">–</span></div>
+          <div class="es-row"><span>Ex. moms</span><span id="etas-ex">–</span></div>
+          <div class="es-row"><span>Moms 25%</span><span id="etas-mo">–</span></div>
+          <div class="es-row es-tot"><span>📋 Presentera för kund</span><span id="etas-tot">–</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── TAB: INFO ── -->
+    <div class="tab" id="tab-info">
+      <div class="slbl">Om kalkylen</div>
+      <div class="sec-card" style="margin-bottom:10px">
+        <div class="sec-title">Hur den fungerar</div>
+        <div style="font-size:.84rem;color:var(--g600);line-height:1.75">
+          <p style="margin-bottom:8px">✅ <strong>Marknadspriser</strong> hämtas via AI-sökning för din region</p>
+          <p style="margin-bottom:8px">✅ <strong>30% pålägg</strong> på UE-kostnad = SC Alltjänsts vinst, alltid</p>
+          <p style="margin-bottom:8px">✅ <strong>ÄTA-arbeten</strong> — UE-pris + 30% = ditt pris till kund</p>
+          <p style="margin-bottom:8px">✅ <strong>Bilder</strong> analyseras för att ge korrektare pris</p>
+          <p>✅ <strong>ROT-avdrag</strong> räknas på arbete (ej material), max 75 000 kr/år</p>
+        </div>
+      </div>
+      <div class="sec-card" style="margin-bottom:10px">
+        <div class="sec-title">Pålägg & vinst</div>
+        <div style="font-size:.84rem;color:var(--g600);line-height:1.75">
+          <p>Vinst = UE-kostnad × 30%</p>
+          <p>Vinstmarginal = Vinst ÷ Intäkt ex moms</p>
+          <p style="margin-top:8px;color:var(--od);font-weight:600">Branschsnitt: 15–25% marginal. Kalkyl siktar på ~23%.</p>
+        </div>
+      </div>
+      <div class="sec-card">
+        <div class="sec-title">SC Alltjänst AB</div>
+        <div style="font-size:.84rem;color:var(--g600);line-height:1.75">
+          <p>📞 070 074 56 06</p>
+          <p>🌐 scalltjanst.se</p>
+          <p>📍 Stockholms län</p>
+          <p style="margin-top:8px;font-style:italic">Din Kompletta Partner inom bygg, måleri & takläggning</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Bottom Navigation -->
+<div class="bottom-nav">
+  <button class="nav-btn active" id="nav-kalkyl" onclick="switchTab('kalkyl')">
+    <span class="nav-icon">🧮</span>
+    <span class="nav-lbl">Kalkyl</span>
+    <div class="nav-dot"></div>
+  </button>
+  <button class="nav-btn" id="nav-eta" onclick="switchTab('eta')">
+    <span class="nav-icon">📋</span>
+    <span class="nav-lbl">ÄTA</span>
+    <div class="nav-dot"></div>
+  </button>
+  <button class="nav-btn" id="nav-info" onclick="switchTab('info')">
+    <span class="nav-icon">ℹ️</span>
+    <span class="nav-lbl">Info</span>
+    <div class="nav-dot"></div>
+  </button>
+</div>
+
+<script>
+const API='https://api.anthropic.com/v1/messages';
+let imgs=[],etaN=0,etaSN=0;
+
+// ── TABS ──────────────────────────────────────────────────────────────────────
+function switchTab(t){
+  document.querySelectorAll('.tab').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(el=>el.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+  document.getElementById('nav-'+t).classList.add('active');
+  document.getElementById('mainScreen').scrollTop=0;
+}
+
+// ── UTILS ─────────────────────────────────────────────────────────────────────
+function fmt(n){return Math.round(n).toLocaleString('sv-SE')+' kr';}
+function pct(n){return n.toFixed(1)+'%';}
+function setJob(v){document.getElementById('jobSearch').value=v;document.getElementById('jobSearch').focus();}
+
+// ── IMAGES ────────────────────────────────────────────────────────────────────
+function handleImgChange(inp){
+  if(!inp.files||!inp.files.length)return;
+  Array.from(inp.files).slice(0,5-imgs.length).forEach(f=>{
+    if(imgs.length>=5)return;
+    const r=new FileReader();
+    r.onload=e=>{
+      imgs.push({base64:e.target.result.split(',')[1],mediaType:f.type||'image/jpeg'});
+      renderImgs();
+    };
+    r.readAsDataURL(f);
+  });
+  inp.value='';
+}
+document.getElementById('imgInput').addEventListener('change',function(){handleImgChange(this);});
+
+function renderImgs(){
+  document.getElementById('imgStrip').innerHTML=imgs.map((im,i)=>
+    `<div class="img-thumb"><img src="data:${im.mediaType};base64,${im.base64}"><button class="rm-btn" onclick="rmImg(${i})">✕</button></div>`
+  ).join('');
+  document.getElementById('imgCnt').textContent=imgs.length?`${imgs.length}/5 bilder valda`:'';
+}
+function rmImg(i){imgs.splice(i,1);renderImgs();}
+
+// ── ÄTA (in result) ───────────────────────────────────────────────────────────
+function addEta(){
+  const id=++etaN;
+  const d=document.createElement('div');
+  d.className='eta-row-item';d.id='eta'+id;
+  d.innerHTML=`<div class="field" style="flex:2"><label>Beskrivning</label><input type="text" placeholder="Ex: extra el..." oninput="calcEta()"></div><div class="field" style="flex:1"><label>UE-pris</label><div class="suf" data-unit="kr"><input type="number" placeholder="0" min="0" inputmode="numeric" oninput="calcEta()"></div></div><button class="eta-del-btn" onclick="rmEta(${id})">✕</button>`;
+  document.getElementById('etaList').appendChild(d);
+  calcEta();
+}
+function rmEta(id){const e=document.getElementById('eta'+id);if(e)e.remove();calcEta();}
+function calcEta(){
+  const rows=document.querySelectorAll('#etaList .eta-row-item');
+  let u=0;rows.forEach(r=>{const i=r.querySelectorAll('input[type=number]');u+=parseFloat(i[0]?.value||0);});
+  const s=document.getElementById('etaSum');
+  if(!rows.length||!u){s.style.display='none';return;}
+  const ps=u*.3,ex=u+ps,mo=ex*.25,tot=ex+mo;
+  document.getElementById('eta-ue').textContent=fmt(u);
+  document.getElementById('eta-ps').textContent='+'+fmt(ps);
+  document.getElementById('eta-ex').textContent=fmt(ex);
+  document.getElementById('eta-mo').textContent=fmt(mo);
+  document.getElementById('eta-tot').textContent=fmt(tot);
+  s.style.display='block';
+}
+
+// ── ÄTA standalone tab ────────────────────────────────────────────────────────
+function addEtaStandalone(){
+  const id=++etaSN;
+  const d=document.createElement('div');
+  d.className='eta-row-item';d.id='etas'+id;
+  d.innerHTML=`<div class="field" style="flex:2"><label>Beskrivning</label><input type="text" placeholder="Ex: extra el..." oninput="calcEtaS()"></div><div class="field" style="flex:1"><label>UE-pris</label><div class="suf" data-unit="kr"><input type="number" placeholder="0" min="0" inputmode="numeric" oninput="calcEtaS()"></div></div><button class="eta-del-btn" onclick="rmEtaS(${id})">✕</button>`;
+  document.getElementById('etaListS').appendChild(d);
+  calcEtaS();
+}
+function rmEtaS(id){const e=document.getElementById('etas'+id);if(e)e.remove();calcEtaS();}
+function calcEtaS(){
+  const rows=document.querySelectorAll('#etaListS .eta-row-item');
+  let u=0;rows.forEach(r=>{const i=r.querySelectorAll('input[type=number]');u+=parseFloat(i[0]?.value||0);});
+  const s=document.getElementById('etaSumS');
+  if(!rows.length||!u){s.style.display='none';return;}
+  const ps=u*.3,ex=u+ps,mo=ex*.25,tot=ex+mo;
+  document.getElementById('etas-ue').textContent=fmt(u);
+  document.getElementById('etas-ps').textContent='+'+fmt(ps);
+  document.getElementById('etas-ex').textContent=fmt(ex);
+  document.getElementById('etas-mo').textContent=fmt(mo);
+  document.getElementById('etas-tot').textContent=fmt(tot);
+  s.style.display='block';
+}
+
+// ── LOADING ───────────────────────────────────────────────────────────────────
+let stT;
+const stD=[
+  ['Analyserar bilder...','Identifierar skick & material'],
+  ['Söker marknadspriser...','Jämför offerter i regionen'],
+  ['Beräknar UE-kalkyl...','Lägger på 30% påslag'],
+  ['Sätter ihop analys...','Risk & lönsamhetsbedömning']
+];
+function startDots(){
+  let i=0;['d1','d2','d3','d4'].forEach(d=>document.getElementById(d).classList.remove('on'));
+  stT=setInterval(()=>{if(i<4){document.getElementById('d'+(i+1)).classList.add('on');document.getElementById('lTxt').textContent=stD[i][0];document.getElementById('lSub').textContent=stD[i][1];i++;}},1100);
+}
+function showLoad(v){
+  document.getElementById('loadCard').style.display=v?'flex':'none';
+  document.getElementById('resultWrap').style.display='none';
+  document.getElementById('errBox').style.display='none';
+}
+
+// ── ANALYZE ───────────────────────────────────────────────────────────────────
+async function analyzeJob(){
+  const job=document.getElementById('jobSearch').value.trim();
+  const yta=parseFloat(document.getElementById('yta').value)||0;
+  const omrade=document.getElementById('omrade').value.trim()||'Stockholms län';
+  const rot=document.getElementById('rot').value==='ja';
+  if(!job){document.getElementById('jobSearch').focus();return;}
+
+  showLoad(true);clearInterval(stT);startDots();
+  document.getElementById('loadCard').scrollIntoView({behavior:'smooth',block:'start'});
+
+  const hasImgs=imgs.length>0;
+  const sys=`Du är Sveriges skarpaste byggkalkylator med 25 års erfarenhet. Du TESTAS av yrkesmän med egna byggbolag som kan marknadspriserna utantill i Stockholmsregionen.
+
+REGLER — HÅLL DESSA STRIKT:
+- Ge EXAKTA svenska marknadspriser 2025 — generiska svar avslöjas direkt
+- UE-kostnad = vad en duktig underentreprenör faktiskt fakturerar, inga runda siffror
+- SC Alltjänst tar alltid 30% pålägg på UE = deras vinst
+- Material separat (ingår INTE i UE-pålägg)
+- Marknadspris = vad slutkund betalar hos seriös konkurrent, exkl moms
+- Risker = SPECIFIKA för just detta jobb, inte generiska byggtips
+- Om bilder: justera pris baserat på vad du faktiskt ser, förklara varför
+- Svara ENBART med giltigt JSON — noll text utanför`;
+
+  const msg=[];
+  imgs.forEach(im=>msg.push({type:'image',source:{type:'base64',media_type:im.mediaType,data:im.base64}}));
+  msg.push({type:'text',text:`Jobb: "${job}"\nRegion: ${omrade}\n${yta>0?`Yta: ${yta} m².`:''}\n${rot?'ROT: Ja.':'ROT: Nej.'}\n${hasImgs?imgs.length+' bilder bifogade — analysera dem och justera priset.':'Inga bilder.'}\n\nReturnera BARA detta JSON (inga kommentarer, inga backticks):\n{\n"jobbnamn":"kortfattat max 5 ord",\n"ue_kostnad":<heltal kr>,\n"material_kostnad":<heltal kr>,\n"marknad_min":<heltal kr ex moms>,\n"marknad_max":<heltal kr ex moms>,\n"bildanalys":"${hasImgs?'beskriv vad du ser och hur det påverkar priset':'Inga bilder'}",\n"bildpaverkan":${hasImgs},\n"market_text":"2-3 meningar med konkreta siffror om vad konkurrenter tar 2025.",\n"profit_text":"2-3 meningar om lönsamhet med 30% UE-pålägg. Konkret marginal.",\n"verdict":"VÄR"|"OK"|"DÅLIG",\n"verdict_emoji":"✅"|"⚠️"|"❌",\n"verdict_body":"1-2 meningar. Ska SC Alltjänst ta jobbet? Direkt och konkret.",\n"risker":[{"rubrik":"risknamn","text":"specifik förklaring max 12 ord"},{"rubrik":"risknamn","text":"specifik förklaring max 12 ord"},{"rubrik":"risknamn","text":"specifik förklaring max 12 ord"},{"rubrik":"risknamn","text":"specifik förklaring max 12 ord"}]\n}`});
+
+  try{
+    const body={model:'claude-sonnet-4-20250514',max_tokens:1500,system:sys,messages:[{role:'user',content:msg}]};
+    if(!hasImgs)body.tools=[{type:'web_search_20250305',name:'web_search'}];
+    const res=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const data=await res.json();
+    clearInterval(stT);
+    const txt=(data.content||[]).map(b=>b.type==='text'?b.text:'').join('');
+    const m=txt.match(/\{[\s\S]*\}/);
+    if(!m)throw new Error('Inget JSON i svar');
+    renderResult(JSON.parse(m[0]),rot,yta,hasImgs);
+  }catch(e){
+    clearInterval(stT);showLoad(false);
+    document.getElementById('errBox').style.display='block';
+    document.getElementById('errTxt').textContent='Kunde inte hämta analys. Kontrollera nätanslutning och försök igen.';
+    console.error(e);
+  }
+}
+
+// ── RENDER ────────────────────────────────────────────────────────────────────
+function renderResult(d,rot,yta,hasImgs){
+  showLoad(false);
+  const ue=d.ue_kostnad||0,mat=d.material_kostnad||0;
+  const v=ue*.3,ex=ue+mat+v,mo=ex*.25,tot=ex+mo;
+  const mg=ex>0?(v/ex)*100:0;
+  const arb=ue+v,rotB=rot?Math.min(arb*.3,75000):0,erot=tot-rotB;
+  const mn=d.marknad_min||0,mx=d.marknad_max||0;
+
+  document.getElementById('r-job').textContent=d.jobbnamn||'Jobb';
+  document.getElementById('r-price').textContent=fmt(tot);
+  document.getElementById('r-vinst').textContent=fmt(v);
+  document.getElementById('r-marg').textContent=pct(mg);
+  document.getElementById('r-mkt').textContent=mn>0?fmt(mn)+'–':fmt(0);
+  if(yta>0)document.getElementById('r-sub').textContent=`inkl. moms · ${Math.round(tot/yta).toLocaleString('sv-SE')} kr/m²`;
+
+  document.getElementById('r-ue').textContent=fmt(ue);
+  document.getElementById('r-mat').textContent=fmt(mat);
+  document.getElementById('r-v2').textContent='+'+fmt(v);
+  document.getElementById('r-ex').textContent=fmt(ex);
+  document.getElementById('r-mo').textContent=fmt(mo);
+  document.getElementById('r-tot').textContent=fmt(tot);
+
+  const rc=document.getElementById('rotCard');
+  if(rot){rc.style.display='block';document.getElementById('r-rot').textContent='−'+fmt(rotB);document.getElementById('r-erot').textContent=fmt(erot);}
+  else rc.style.display='none';
+
+  const ib=document.getElementById('imgBadge');
+  if(hasImgs&&d.bildpaverkan){ib.style.display='flex';document.getElementById('imgBadgeTxt').textContent=`Pris justerat baserat på ${imgs.length} bild${imgs.length>1?'er':''}`;}
+  else ib.style.display='none';
+
+  const pill=document.getElementById('r-pill');
+  if(d.verdict==='VÄR')pill.innerHTML='<div class="verdict-pill vp-good">✅ Värt att ta</div>';
+  else if(d.verdict==='OK')pill.innerHTML='<div class="verdict-pill vp-ok">⚠️ Kan vara OK</div>';
+  else pill.innerHTML='<div class="verdict-pill vp-bad">❌ Dålig affär</div>';
+
+  document.getElementById('r-mkt-txt').innerHTML=d.market_text||'–';
+  document.getElementById('r-profit-txt').innerHTML=d.profit_text||'–';
+  document.getElementById('r-icon').textContent=d.verdict_emoji||'✅';
+  document.getElementById('r-body').textContent=d.verdict_body||'–';
+
+  const ib2=document.getElementById('r-img-block');
+  if(hasImgs&&d.bildanalys&&d.bildanalys!=='Inga bilder'){ib2.style.display='block';document.getElementById('r-img-txt').textContent=d.bildanalys;}
+  else ib2.style.display='none';
+
+  const re=document.getElementById('r-risks');
+  re.innerHTML=Array.isArray(d.risker)&&d.risker.length
+    ?d.risker.map(r=>`<div class="risk-item"><div class="rdot"></div><div class="rt2"><strong>${r.rubrik}:</strong> ${r.text}</div></div>`).join('')
+    :'Inga risker identifierade.';
+
+  document.getElementById('resultWrap').style.display='block';
+  setTimeout(()=>document.getElementById('resultWrap').scrollIntoView({behavior:'smooth',block:'start'}),100);
+}
+</script>
+</body>
+</html>
